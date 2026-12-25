@@ -20,9 +20,9 @@ function garder(cle: string, valeur: string) {
   }
 }
 
-const enregistre = lire('theme')
+const enregistre = lire('oseille-theme')
 export const theme = ref<Theme>(enregistre && Object.hasOwn(THEMES, enregistre) ? (enregistre as Theme) : 'fleur')
-export const discret = ref(lire('discret') === 'oui')
+export const discret = ref(lire('oseille-discret') === 'oui')
 
 watch(
   theme,
@@ -30,11 +30,11 @@ watch(
     document.documentElement.dataset.theme = t
     const fond = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim()
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', fond)
-    garder('theme', t)
+    garder('oseille-theme', t)
   },
   { immediate: true },
 )
-watch(discret, (d) => garder('discret', d ? 'oui' : 'non'))
+watch(discret, (d) => garder('oseille-discret', d ? 'oui' : 'non'))
 
 export const montrer = (c: Centimes) => (discret.value ? '••••\u00a0€' : formater(c))
 export const montrerSigne = (c: Centimes) => (c > 0 && !discret.value ? '+' : '') + montrer(c)

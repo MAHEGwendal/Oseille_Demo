@@ -2,6 +2,8 @@
 
 Oseille est l'application que j'ai créée pour suivre mon argent, sur mon PC et sur mon téléphone. Ce dépôt en contient une version de démonstration : tout le monde peut l'essayer avec ses propres montants, sans créer de compte.
 
+**[Essayer la démo](https://mahegwendal.github.io/Oseille_Demo/)**
+
 ![L'accueil d'Oseille sur PC](docs/accueil-pc.png)
 
 ## Pourquoi je l'ai faite
@@ -59,4 +61,4 @@ npm run dev
 | `npm run build` | Produit le site dans `dist/` |
 | `npm run preview` | Affiche le site produit |
 
-Le dossier `dist/` est un site statique. `wrangler.jsonc` contient les réglages pour le publier sur Cloudflare.
+Je la publie avec GitHub Pages : chaque changement sur `main` lance les tests, puis met le site à jour (`.github/workflows/publication.yml`).
