@@ -73,11 +73,10 @@ export interface Budget extends Element {
   montant: Centimes
 }
 
-export interface Objectif extends Element {
+export interface Livret extends Element {
   nom: string
-  cible: Centimes
+  cible?: Centimes
   dejaEconomise: Centimes
-  dateCible?: Jour
 }
 
 export interface Reglages extends Element {

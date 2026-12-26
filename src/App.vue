@@ -13,13 +13,14 @@ import PageAnalyses from './interface/PageAnalyses.vue'
 import PageAccueil from './interface/PageAccueil.vue'
 import PageAVenir from './interface/PageAVenir.vue'
 import PageBudgets from './interface/PageBudgets.vue'
+import PageLivrets from './interface/PageLivrets.vue'
 import PageOperations from './interface/PageOperations.vue'
 import PageParametres from './interface/PageParametres.vue'
 import Presentation from './interface/Presentation.vue'
 
-const ONGLETS = ['accueil', 'operations', 'a-venir', 'analyses'] as const
-const SECTIONS = { analyses: 'Statistiques', budgets: 'Budgets' }
-const courante = (p: string) => (page.value === p || (p === 'analyses' && page.value === 'budgets') ? 'page' : undefined)
+const ONGLETS = ['accueil', 'operations', 'a-venir', 'budgets', 'analyses'] as const
+const SECTIONS = { budgets: 'Budgets', livrets: 'Livrets' }
+const courante = (p: string) => (page.value === p || (p === 'budgets' && page.value === 'livrets') ? 'page' : undefined)
 
 const reglages = useReglages()
 const presentation = ref(false)
@@ -99,7 +100,7 @@ suivreAdresse()
         <BoutonDiscret v-if="page === 'accueil'" />
         <a href="#/parametres" aria-label="Paramètres" :aria-current="courante('parametres')" class="feuille-4 grid size-12 place-items-center aria-[current]:bg-panneau pc:hidden"><Icone nom="parametres" /></a>
       </header>
-      <nav v-if="page in SECTIONS" aria-label="Analyses" class="mt-4 flex flex-wrap gap-2">
+      <nav v-if="page in SECTIONS" aria-label="Budgets et livrets" class="mt-4 flex flex-wrap gap-2">
         <a v-for="(nom, cle) in SECTIONS" :key="cle" :href="`#/${cle}`" :aria-current="page === cle ? 'page' : undefined" class="puce grid place-items-center">{{ nom }}</a>
       </nav>
       <PageAccueil v-if="page === 'accueil'" :reglages="reglages" @modifier="enModification = $event" @echeance="enEcheance = $event" />
@@ -107,10 +108,11 @@ suivreAdresse()
       <PageAVenir v-else-if="page === 'a-venir'" :reglages="reglages" @modifier="enEcheance = $event" @fait="annoncer" />
       <PageAnalyses v-else-if="page === 'analyses'" :reglages="reglages" @modifier="enModification = $event" />
       <PageBudgets v-else-if="page === 'budgets'" @fait="annoncer" />
+      <PageLivrets v-else-if="page === 'livrets'" :reglages="reglages" @fait="annoncer" />
       <PageParametres v-else :reglages="reglages" @presentation="presentation = true" />
     </main>
 
-    <nav aria-label="Navigation principale" class="grid shrink-0 grid-cols-4 border-t-2 border-trait px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[13px] pc:hidden">
+    <nav aria-label="Navigation principale" class="grid shrink-0 grid-cols-5 border-t-2 border-trait px-1 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[13px] pc:hidden">
       <a
         v-for="p in ONGLETS" :key="p" :href="`#/${p}`" :aria-current="courante(p)"
         class="group grid min-h-14 place-content-center justify-items-center gap-0.5 aria-[current]:font-extrabold"

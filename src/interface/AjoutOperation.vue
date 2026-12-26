@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { enSaisie, lireMontant } from '../coeur/argent'
-import { soldes } from '../coeur/calculs'
+import { repartitionEpargne } from '../coeur/calculs'
 import { ecrireJour, estJour } from '../coeur/dates'
 import { devinerCategorie, lireSaisie, NOMS_EPARGNE } from '../coeur/saisie'
 import type { Frequence, Operation, Reglages } from '../coeur/types'
-import { base, jour, useCategories, useOperations } from '../donnees'
+import { base, jour, useCategories, useLivrets, useOperations } from '../donnees'
 import { montrer } from './affichage'
 import ChampsRepetition from './ChampsRepetition.vue'
 import LigneOperation from './LigneOperation.vue'
@@ -37,6 +37,17 @@ const parId = useCategories()
 const categories = computed(() => parId.value && [...parId.value.values()])
 const operations = useOperations()
 
+const livrets = useLivrets()
+const livretChoisi = ref(initiale && (initiale.objectifId ?? ''))
+const livretId = computed({
+  get() {
+    const existe = (id?: string) => (livrets.value?.some((l) => l.id === id) ? id : undefined)
+    if (livretChoisi.value !== undefined) return existe(livretChoisi.value) ?? ''
+    return existe(operations.value?.find((o) => o.type === 'versement' || o.type === 'retrait')?.objectifId) ?? livrets.value?.[0]?.id ?? ''
+  },
+  set: (id) => (livretChoisi.value = id),
+})
+
 const epargne = computed(() => type.value === 'versement' || type.value === 'retrait')
 const lu = computed(() => {
   if (!initiale) return lireSaisie(saisie.value)
@@ -61,8 +72,11 @@ const avertissement = computed(() => {
   if (frequence.value) return "Celle-ci est enregistrée tout de suite, les suivantes apparaîtront dans « À venir »."
   if (estJour(date.value) && date.value < props.reglages.depart.date) return `Avant ton solde de départ du ${ecrireJour(props.reglages.depart.date)} : l'opération comptera dans les statistiques, pas dans tes soldes.`
   if (type.value !== 'retrait' || !lu.value || !operations.value) return ''
-  const disponible = soldes(props.reglages.depart, operations.value.filter((o) => o.id !== initiale?.id)).epargne
-  return lu.value.montant > disponible ? `Ton épargne est de ${montrer(disponible)} : elle deviendrait négative.` : ''
+  const { parts, sansLivret } = repartitionEpargne(props.reglages.depart, livrets.value ?? [], operations.value.filter((o) => o.id !== initiale?.id))
+  const disponible = parts.get(livretId.value) ?? sansLivret
+  if (lu.value.montant <= disponible) return ''
+  const livret = livrets.value?.find((l) => l.id === livretId.value)
+  return livret ? `Il y a ${montrer(disponible)} sur ${livret.nom} : son solde deviendrait négatif.` : `Tu as ${montrer(disponible)} ${livrets.value?.length ? "d'épargne sans livret" : "d'épargne"} : ce montant deviendrait négatif.`
 })
 
 watch(type, () => (choix.value = undefined))
@@ -98,7 +112,7 @@ async function enregistrer() {
   envoi.value = true
   try {
     const { montant } = lu.value
-    const o = { type: type.value, montant, nom: nom.value, categorieId: categorieId.value, date: date.value, description: description.value.trim() || undefined }
+    const o = { type: type.value, montant, nom: nom.value, categorieId: categorieId.value, objectifId: (epargne.value && livretId.value) || undefined, date: date.value, description: description.value.trim() || undefined }
     if (initiale) {
       const id = await base.enregistrerOperation({ ...initiale, ...o })
       emit('fait', `${o.nom}, ${montrer(montant)} : c'est ${future.value ? 'reporté' : 'modifié'}.`, async () => {
@@ -134,6 +148,9 @@ async function enregistrer() {
         <button type="button" class="puce" :aria-pressed="type === 'versement'" @click="type = 'versement'">Mettre de côté</button>
         <button type="button" class="puce" :aria-pressed="type === 'retrait'" @click="type = 'retrait'">Récupérer</button>
       </div>
+      <label v-if="epargne && livrets?.length" class="grid gap-1 font-bold">Livret
+        <select v-model="livretId" class="champ"><option v-for="l in livrets" :key="l.id" :value="l.id">{{ l.nom }}</option><option value="">Sans livret</option></select>
+      </label>
       <template v-if="initiale">
         <label class="grid gap-1 font-bold">Montant<input ref="champ" v-model="montantSaisi" inputmode="decimal" autocomplete="off" aria-describedby="erreur-ajout" :aria-invalid="!!erreur && !lu" class="champ min-h-16 text-2xl" /></label>
         <label class="grid gap-1 font-bold">Nom<input v-model="nomSaisi" autocomplete="off" class="champ" /></label>

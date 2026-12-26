@@ -4,7 +4,7 @@ import { resume } from '../coeur/calculs'
 import { ecrireJour } from '../coeur/dates'
 import { filtrer, type Famille, type Filtres } from '../coeur/recherche'
 import type { Operation } from '../coeur/types'
-import { jour, useCategories, useOperations } from '../donnees'
+import { jour, useCategories, useLivrets, useOperations } from '../donnees'
 import { montrer } from './affichage'
 import Icone from './Icone.vue'
 import LigneOperation from './LigneOperation.vue'
@@ -17,6 +17,7 @@ const PAR_PAGE = 100
 
 const operations = useOperations()
 const categories = useCategories()
+const livrets = useLivrets()
 
 const filtres = reactive({ ...AUCUN })
 const ouverte = ref(false)
@@ -42,7 +43,7 @@ const jours = computed(() => {
   return groupes
 })
 const titre = (date: string) => ecrireJour(date, { weekday: 'long', day: 'numeric', month: 'long', year: date.slice(0, 4) === jour.value.slice(0, 4) ? undefined : 'numeric' })
-const detail = (o: Operation) => [categories.value?.get(o.categorieId ?? '')?.nom ?? 'Épargne', o.description].filter(Boolean).join(', ')
+const detail = (o: Operation) => [categories.value?.get(o.categorieId ?? '')?.nom ?? 'Épargne', livrets.value?.find((l) => l.id === o.objectifId)?.nom, o.description].filter(Boolean).join(', ')
 
 async function basculer() {
   ouverte.value = !ouverte.value
