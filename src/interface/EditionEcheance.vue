@@ -3,7 +3,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { enSaisie, lireMontant } from '../coeur/argent'
 import { estJour } from '../coeur/dates'
 import type { Echeance } from '../coeur/types'
-import { base, useCategories } from '../donnees'
+import { base, useCategories, useLivrets } from '../donnees'
 import { montrer } from './affichage'
 import ChampsRepetition from './ChampsRepetition.vue'
 import Volet from './Volet.vue'
@@ -18,6 +18,7 @@ const montant = ref(enSaisie(e.montant))
 const nom = ref(e.nom)
 const date = ref(e.date)
 const categorieId = ref(p.categorieId)
+const objectifId = ref(p.objectifId ?? '')
 const frequence = ref(p.frequence)
 const fin = ref(p.fin ?? '')
 const auto = ref(p.auto)
@@ -26,6 +27,8 @@ const envoi = ref(false)
 const volet = useTemplateRef('volet')
 
 const categories = useCategories()
+const livrets = useLivrets()
+const epargne = p.type === 'versement' || p.type === 'retrait'
 const possibles = computed(() => [...(categories.value?.values() ?? [])].filter((c) => c.type === p.type))
 const suppression = computed(() => (!p.frequence ? 'Supprimer cette échéance' : portee.value === 'seule' ? 'Annuler cette échéance' : 'Arrêter à partir de celle-ci'))
 
@@ -64,7 +67,7 @@ function enregistrer() {
   }
   const autreRythme = f?.pas !== p.frequence?.pas || f?.unite !== p.frequence?.unite
   const debut = date.value !== e.date || autreRythme ? { debut: date.value } : {}
-  void executer(() => base.modifierSuivantes(e, { ...commun, ...debut, categorieId: categorieId.value, frequence: f && { ...f }, fin: (f && fin.value) || undefined, auto: auto.value }), texte)
+  void executer(() => base.modifierSuivantes(e, { ...commun, ...debut, categorieId: categorieId.value, objectifId: objectifId.value || undefined, frequence: f && { ...f }, fin: (f && fin.value) || undefined, auto: auto.value }), texte)
 }
 
 function supprimer() {
@@ -84,6 +87,9 @@ function supprimer() {
       <label class="grid gap-1 font-bold">Nom<input v-model="nom" autocomplete="off" class="champ" /></label>
       <label class="grid gap-1 font-bold">Date<input v-model="date" type="date" class="champ" /></label>
       <template v-if="portee === 'suite'">
+        <label v-if="epargne && livrets?.length" class="grid gap-1 font-bold">Livret
+          <select v-model="objectifId" class="champ"><option v-for="l in livrets" :key="l.id" :value="l.id">{{ l.nom }}</option><option value="">Sans livret</option></select>
+        </label>
         <label v-if="possibles?.length" class="grid gap-1 font-bold">Catégorie
           <select v-model="categorieId" class="champ"><option v-for="c in possibles" :key="c.id" :value="c.id">{{ c.nom }}</option></select>
         </label>

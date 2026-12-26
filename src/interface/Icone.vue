@@ -4,6 +4,7 @@ export const ICONES = {
   operations: 'M2 4h20v4H2zM2 10h20v4H2zM2 16h13v4H2z',
   'a-venir': 'M2 4h20v5H2zM2 11h9v10H2zM13 11h9v10h-9z',
   analyses: 'M2 13h5v9H2zM9 7h6v15H9zM17 2h5v20h-5z',
+  budgets: 'M10 3v11h11A10 10 0 1 1 10 3zM13 1a10 10 0 0 1 10 10H13z',
   parametres: 'M2 5h9v3H2zM17 5h5v3h-5zM12 3h4v7h-4zM2 16h4v3H2zM12 16h10v3H12zM7 14h4v7H7z',
   oeil: 'M12 5C5 5 1 12 1 12s4 7 11 7 11-7 11-7-4-7-11-7zm0 3a4 4 0 1 1-.1 0z',
   cache: 'M3 2l19 19-2 1-4-4c-9 3-15-6-15-6s2-3 5-5L2 4zM9 5c9-2 14 7 14 7s-1 2-4 4z',

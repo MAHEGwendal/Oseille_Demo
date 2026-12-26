@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { enSaisie, formater, lireMontant, lireSolde } from './argent'
-import { budgetsDuMois, jauge, prevision, repartitionEpargne, resume, soldes, suiviBudget } from './calculs'
+import { budgetsDuMois, jauge, prevision, partPrise, repartitionEpargne, resume, soldes, suiviBudget } from './calculs'
 import { ajouterMois, aujourdhui, ecrireJour, estJour, finDuMois } from './dates'
 import { aVenir, echeances, ecrireFrequence, scinder } from './echeances'
 import type { Operation, Programme, TypeOperation } from './types'
@@ -122,9 +122,18 @@ describe('jauge, budgets et objectifs', () => {
     expect(suivi.map((s) => [s.budget.id, s.consomme, s.reste, s.etat, s.part])).toEqual([['g', 16100, 3900, 'proche', 0.805], ['l', 2100, -100, 'depasse', 1], ['c', 9000, 11000, 'normal', 0.45]])
     expect(budgetsDuMois(budgets, new Map(), ops, '2027-01-01').map((s) => s.consomme)).toEqual([0])
   })
-  it('répartit l’épargne entre les objectifs', () => {
-    const o = [{ id: 'v', nom: 'Vacances', cible: 120000, dejaEconomise: 64000 }]
-    const { parts, sansObjectif } = repartitionEpargne(104000, o, [op('versement', 10000, undefined, { objectifId: 'v' }), op('retrait', 4000, undefined, { objectifId: 'v' })])
-    expect([parts.get('v'), sansObjectif]).toEqual([70000, 34000])
+  it('répartit l’épargne entre les livrets, à partir de la date de départ', () => {
+    const livrets = [{ id: 'a', nom: 'A', dejaEconomise: 30000 }, { id: 'b', nom: 'B', dejaEconomise: 5000, supprime: true }]
+    const r = repartitionEpargne(depart, livrets, [
+      op('versement', 10000, undefined, { objectifId: 'a' }),
+      op('retrait', 4000, undefined, { objectifId: 'a' }),
+      op('versement', 700, undefined, { objectifId: 'b' }),
+      op('versement', 9900, '2026-11-30', { objectifId: 'a' }),
+    ])
+    expect([r.total, r.parts.get('a'), r.parts.has('b'), r.sansLivret]).toEqual([56700, 36000, false, 20700])
+  })
+  it('prend sur l’épargne sans livret seulement si on le demande, et résorbe un excès', () => {
+    expect([partPrise(500, 300, true), partPrise(200, 300, true), partPrise(500, 300, false), partPrise(500, -100, true)]).toEqual([300, 200, 0, 0])
+    expect([partPrise(-500, 300, true), partPrise(-500, -200, false), partPrise(-100, -200, false)].map((x) => x + 0)).toEqual([0, -200, -100])
   })
 })

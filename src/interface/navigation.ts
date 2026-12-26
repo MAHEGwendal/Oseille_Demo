@@ -4,8 +4,9 @@ export const PAGES = {
   accueil: 'Accueil',
   operations: 'Opérations',
   'a-venir': 'À venir',
-  analyses: 'Analyses',
   budgets: 'Budgets',
+  livrets: 'Livrets',
+  analyses: 'Analyses',
   parametres: 'Paramètres',
 } as const
 export type Page = keyof typeof PAGES

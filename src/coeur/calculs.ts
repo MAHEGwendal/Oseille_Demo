@@ -1,5 +1,5 @@
 import { finDuMois } from './dates'
-import type { Budget, Categorie, Centimes, Echeance, Jour, Objectif, Operation, Reglages, TypeOperation } from './types'
+import type { Budget, Categorie, Centimes, Echeance, Jour, Livret, Operation, Reglages, TypeOperation } from './types'
 
 export interface Soldes {
   courant: Centimes
@@ -100,13 +100,19 @@ export function budgetsDuMois(budgets: Budget[], categories: Map<string, Categor
 }
 export type SuiviBudget = ReturnType<typeof budgetsDuMois>[number]
 
-export function repartitionEpargne(epargne: Centimes, objectifs: Objectif[], operations: Operation[]) {
-  const parts = new Map(objectifs.filter((o) => !o.supprime).map((o) => [o.id, o.dejaEconomise]))
+export function repartitionEpargne(depart: Reglages['depart'], livrets: Livret[], operations: Operation[]) {
+  const parts = new Map(livrets.filter((l) => !l.supprime).map((l) => [l.id, l.dejaEconomise]))
   for (const o of operations) {
-    if (o.supprime || !o.objectifId || !parts.has(o.objectifId)) continue
+    if (o.supprime || o.date < depart.date || !o.objectifId || !parts.has(o.objectifId)) continue
     parts.set(o.objectifId, parts.get(o.objectifId)! + effet(o).epargne)
   }
-  let reserve = 0
-  for (const p of parts.values()) reserve += p
-  return { parts, sansObjectif: epargne - reserve }
+  const total = soldes(depart, operations).epargne
+  let reparti = 0
+  for (const p of parts.values()) reparti += p
+  return { total, parts, sansLivret: total - reparti }
+}
+
+export function partPrise(ecart: Centimes, sansLivret: Centimes, prendre: boolean): Centimes {
+  if (ecart < 0) return Math.max(ecart, Math.min(0, sansLivret))
+  return prendre ? Math.min(ecart, Math.max(0, sansLivret)) : 0
 }

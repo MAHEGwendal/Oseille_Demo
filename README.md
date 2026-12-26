@@ -17,20 +17,21 @@ Je voulais répondre à trois questions en ouvrant une seule page : combien j'ai
 - **Prévoir.** Je déclare une fois mon salaire, mon loyer et mes abonnements, et je vois ce qu'il me restera.
 - **Me fixer des limites.** Je donne un budget au mois ou à une catégorie, et je suis prévenu à 80 %.
 - **Comprendre mes dépenses.** Je compare mes semaines, mes mois et mes années avec des graphiques.
-- **Mettre de côté.** Je suis mon épargne à part de mon compte courant.
+- **Mettre de côté.** Je suis mon épargne à part de mon compte courant, et je la répartis entre mes livrets, avec un objectif si je veux.
 - **Changer d'ambiance.** J'ai dessiné huit thèmes, clairs et sombres, et un mode discret qui masque les montants.
 
 <p>
-  <img src="docs/presentation-tel.png" alt="La présentation sur téléphone" width="260" />
-  <img src="docs/accueil-tel.png" alt="L'accueil sur téléphone" width="260" />
-  <img src="docs/analyses-tel.png" alt="Les statistiques sur téléphone" width="260" />
+  <img src="docs/presentation-tel.png" alt="La présentation sur téléphone" width="200" />
+  <img src="docs/accueil-tel.png" alt="L'accueil sur téléphone" width="200" />
+  <img src="docs/analyses-tel.png" alt="Les statistiques sur téléphone" width="200" />
+  <img src="docs/livrets-tel.png" alt="Les livrets sur téléphone" width="200" />
 </p>
 
 Les montants visibles sur les captures sont inventés.
 
 ## Ce qui change par rapport à ma version
 
-À la première visite, une courte présentation explique l'application en la faisant essayer. Elle demande ensuite les soldes de départ, puis l'application s'ouvre vide : à toi d'ajouter tes opérations, tes échéances et tes budgets.
+À la première visite, une courte présentation explique l'application en la faisant essayer. Elle demande ensuite les soldes de départ, puis l'application s'ouvre vide : à toi d'ajouter tes opérations, tes échéances, tes budgets et tes livrets.
 
 J'ai retiré de cette démo tout ce qui touche à mon usage personnel : le compte, la synchronisation chiffrée entre appareils, les sauvegardes, le verrouillage par empreinte et l'installation sur l'appareil.
 

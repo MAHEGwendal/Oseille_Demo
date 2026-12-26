@@ -35,7 +35,7 @@ const dernieres = computed(() => (operations.value ?? []).slice(0, 3))
     <div class="contents pc:grid pc:gap-6">
       <Jauge class="mx-auto w-full max-w-[min(27rem,calc(100dvh-18rem))] px-3 max-pc:max-w-none pc:px-0" :solde="comptes.courant" :reglages="reglages" />
       <dl class="grid grid-cols-2 gap-4 border-y-2 border-trait py-4 text-2xl pc:text-3xl">
-        <div><dt class="text-base">Épargne</dt><dd><Montant :valeur="comptes.epargne" /></dd></div>
+        <div><dt class="text-base">Épargne</dt><dd><a href="#/livrets" :aria-label="`${montrer(comptes.epargne)}, voir mes livrets`" class="inline-block hover:underline"><Montant :valeur="comptes.epargne" /><span class="block text-[15px] underline underline-offset-4">Mes livrets</span></a></dd></div>
         <div><dt class="text-base">Total</dt><dd><Montant :valeur="comptes.courant + comptes.epargne" /></dd></div>
       </dl>
       <dl class="grid grid-cols-2 gap-4 text-2xl max-pc:order-2 pc:text-3xl">

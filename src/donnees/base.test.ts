@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { soldes } from '../coeur/calculs'
+import { repartitionEpargne, soldes } from '../coeur/calculs'
 import { aVenir } from '../coeur/echeances'
 import type { Programme } from '../coeur/types'
 import { Base, TABLES } from './base'
@@ -193,5 +193,46 @@ describe('catégories', () => {
     await base.supprimerOperation(id)
     expect(await base.compterUsages('cat-loisirs')).toBe(0)
     await expect(base.supprimerCategorie('cat-loisirs', 'cat-salaire')).rejects.toThrow('même type')
+  })
+})
+
+describe('livrets', () => {
+  const repartition = async () => repartitionEpargne((await base.reglages.get('reglages'))!.depart, await base.objectifs.toArray(), await base.operations.toArray())
+  const livret = async (nom: string) => (await base.objectifs.toArray()).find((l) => l.nom === nom)!
+
+  it('prend sur l’épargne existante puis ajoute le reste, sans revenu ni dépense', async () => {
+    await base.enregistrerLivret({ nom: ' Livret A ' }, 300000, true)
+    const a = await livret('Livret A')
+    expect([(await repartition()).total, (await repartition()).parts.get(a.id), (await repartition()).sansLivret]).toEqual([300000, 300000, 0])
+    expect(await base.operations.count()).toBe(0)
+    expect((await etat()).courant).toBe(150000)
+  })
+  it('suit les versements et corrige le solde après les intérêts', async () => {
+    await base.enregistrerLivret({ nom: 'LDDS', cible: 1200000 }, 50000, true)
+    const l = await livret('LDDS')
+    await base.enregistrerOperation({ type: 'versement', montant: 10000, nom: 'Mis de côté', objectifId: l.id, date: JOUR }, JOUR)
+    await base.enregistrerLivret({ id: l.id, nom: 'LDDS' }, 61500, false)
+    const r = await repartition()
+    expect([r.parts.get(l.id), r.sansLivret, r.total]).toEqual([61500, 54000, 115500])
+    expect((await livret('LDDS')).cible).toBeUndefined()
+  })
+  it('verse une échéance sur le livret choisi', async () => {
+    await base.enregistrerLivret({ nom: 'PEL' }, 0, true)
+    const l = await livret('PEL')
+    await base.enregistrerProgramme({ ...loyer, type: 'versement', nom: 'Virement', objectifId: l.id, debut: JOUR, auto: true })
+    await base.payerAutomatiques(JOUR)
+    expect((await repartition()).parts.get(l.id)).toBe(65000)
+  })
+  it('refuse un solde invalide ou une épargne de départ négative, sans rien écrire', async () => {
+    for (const faux of [-1, 1.5, NaN]) await expect(async () => base.enregistrerLivret({ nom: 'X' }, faux, true)).rejects.toThrow()
+    expect(() => base.enregistrerLivret({ nom: ' ' }, 0, true)).toThrow()
+    await base.enregistrerLivret({ nom: 'A' }, 104000, true)
+    const l = await livret('A')
+    await base.enregistrerOperation({ type: 'versement', montant: 5000, nom: 'v', objectifId: l.id, date: JOUR }, JOUR)
+    await expect(base.enregistrerLivret({ id: l.id, nom: 'B' }, 4000, false)).rejects.toThrow('négative')
+    expect((await livret('A')).dejaEconomise).toBe(104000)
+    await base.enregistrerOperation({ type: 'retrait', montant: 110000, nom: 'r', objectifId: l.id, date: JOUR }, JOUR)
+    await base.enregistrerLivret({ id: l.id, nom: 'Renommé' }, -1000, false)
+    expect((await repartition()).parts.get(l.id)).toBe(-1000)
   })
 })

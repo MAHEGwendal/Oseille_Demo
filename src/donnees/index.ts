@@ -33,4 +33,5 @@ export const useOperations = partager(async () => (await base.operations.toArray
 export const useProgrammes = partager(async () => [await base.programmes.toArray(), await base.etats.toArray()] as const)
 export const useCategories = partager(async () => new Map((await base.categories.toArray()).filter((c) => !c.supprime).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((c) => [c.id, c])))
 export const useBudgets = partager(async () => (await base.budgets.toArray()).filter((b) => !b.supprime))
+export const useLivrets = partager(async () => (await base.objectifs.toArray()).filter((l) => !l.supprime).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')))
 export const useReglages = partager(async () => (await base.reglages.get('reglages')) ?? null)

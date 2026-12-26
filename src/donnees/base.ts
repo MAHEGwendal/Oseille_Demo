@@ -1,7 +1,8 @@
 import Dexie, { type Table } from 'dexie'
+import { partPrise, repartitionEpargne } from '../coeur/calculs'
 import { ajouterJours, aujourdhui, estJour } from '../coeur/dates'
 import { arreterAvant, aVenir, dateTheorique, idEcheance, operationDe, scinder } from '../coeur/echeances'
-import type { Budget, Categorie, Echeance, EtatEcheance, Frequence, Jour, Objectif, Operation, Programme, Reglages } from '../coeur/types'
+import type { Budget, Categorie, Echeance, EtatEcheance, Frequence, Jour, Livret, Operation, Programme, Reglages } from '../coeur/types'
 
 export interface Tables {
   operations: Operation
@@ -9,7 +10,7 @@ export interface Tables {
   etats: EtatEcheance
   categories: Categorie
   budgets: Budget
-  objectifs: Objectif
+  objectifs: Livret
   reglages: Reglages
 }
 export type NomTable = keyof Tables
@@ -68,7 +69,7 @@ export class Base extends Dexie {
   declare etats: Table<EtatEcheance, string>
   declare categories: Table<Categorie, string>
   declare budgets: Table<Budget, string>
-  declare objectifs: Table<Objectif, string>
+  declare objectifs: Table<Livret, string>
   declare reglages: Table<Reglages, string>
 
   constructor(nom = 'oseille-demo') {
@@ -257,6 +258,25 @@ export class Base extends Dexie {
   enregistrerBudget(categorieId: string | undefined, montant: number): Promise<void> {
     if (!Number.isSafeInteger(montant) || montant <= 0) throw new Error('Le montant doit être supérieur à zéro.')
     return this.enregistrer('budgets', { id: categorieId ? `budget-${categorieId}` : 'budget-global', categorieId, montant })
+  }
+
+  enregistrerLivret(l: Pick<Livret, 'nom' | 'cible'> & { id?: string }, solde: number, prendre: boolean): Promise<void> {
+    const nom = l.nom.trim()
+    if (!nom) throw new Error('Le nom est obligatoire.')
+    if (!Number.isSafeInteger(solde) || (l.cible !== undefined && !(Number.isSafeInteger(l.cible) && l.cible > 0))) throw new Error('Montant invalide.')
+    return this.ecriture(async () => {
+      const [reglages, livrets, operations] = await Promise.all([this.reglages.get('reglages'), this.objectifs.toArray(), this.operations.toArray()])
+      if (!reglages) throw new Error("L'application n'est pas encore configurée.")
+      const { parts, sansLivret } = repartitionEpargne(reglages.depart, livrets, operations)
+      const ecart = solde - (parts.get(l.id ?? '') ?? 0)
+      if (ecart && solde < 0) throw new Error('Montant invalide.')
+      const ajout = ecart - partPrise(ecart, sansLivret, prendre)
+      const epargne = reglages.depart.epargne + ajout
+      if (ajout < 0 && epargne < 0) throw new Error("L'épargne de départ deviendrait négative.")
+      const deja = livrets.find((x) => x.id === l.id)?.dejaEconomise ?? 0
+      await this.poser('objectifs', { id: l.id ?? nouvelId(), nom, cible: l.cible, dejaEconomise: deja + ecart })
+      if (ajout) await this.poser('reglages', { ...reglages, depart: { ...reglages.depart, epargne } })
+    })
   }
 
   async compterUsages(categorieId: string): Promise<number> {
